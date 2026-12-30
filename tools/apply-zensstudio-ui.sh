@@ -78,7 +78,7 @@ for alias in modern_aliases:
         marker = '        _ => return None,'
         if marker not in icon_loader:
             raise SystemExit("Could not safely extend the Modern Studio ribbon icon map.")
-        icon_loader = icon_loader.replace(marker, f"        {alias}" + "\\n" + marker, 1)
+        icon_loader = icon_loader.replace(marker, f"        {alias}" + "\n" + marker, 1)
 icon_loader_path.write_text(icon_loader)
 
 required_tabs = ['Home', 'Model', 'Avatar', 'Ui', 'Script', 'Plugins']
