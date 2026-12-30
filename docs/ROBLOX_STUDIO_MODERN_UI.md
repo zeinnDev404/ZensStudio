@@ -21,7 +21,9 @@ Official references:
 
 ## Dark appearance and mobile density
 
-The preset selects the built-in dark Studio theme as the default. ruStudio's existing compact-layout logic selects compact density on small touch displays and preserves the wider desktop ribbon on larger displays. Android remains touch-oriented while retaining the same panel hierarchy.
+The preset selects ruStudio's built-in `Studio Dark` theme, but this is not yet a verified match for the latest Roblox Flexible Studio color palette. The upstream palette is based on older Studio sampling, and the panel placement defaults cite an older Studio 0.744 survey. The current Android compact layout also changes density and therefore cannot yet be described as a pixel-identical desktop layout.
+
+**Parity status: not complete.** Exact palette coverage and the complete current panel layout still need to be implemented and visually verified. See [MODERN_UI_SOURCE_INVENTORY.md](MODERN_UI_SOURCE_INVENTORY.md) for the specific gaps.
 
 ## Apply before building
 
