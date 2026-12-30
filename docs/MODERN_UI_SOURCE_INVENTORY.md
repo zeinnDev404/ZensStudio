@@ -39,7 +39,7 @@ Buttons use ruStudio's existing action dispatcher. Their enabled state depends o
 
 The selected icon pack is `rustudio.studio-icons`, whose icon specification is `studio_source = "modern"`. The preset enables the pack for Android as well as desktop and web. The resolver reads files such as `content/studio_svg_textures/Shared/Ribbon/Dark/Medium/...` from the local Studio content directory; it does not bundle proprietary Roblox Studio texture files.
 
-Therefore, selecting the modern pack does **not** by itself guarantee that every modern image is present on Android. If the compatible content files are unavailable, ruStudio uses its bundled fallback glyph for that icon. The apply script reports which ribbon action IDs have a mapped modern texture and which still use fallback glyphs. No legacy/classic icon pack is selected.
+Therefore, selecting the modern pack does **not** by itself guarantee that every modern image is present on Android. If the compatible content files are unavailable, ruStudio uses its bundled fallback glyph for that icon. The apply script also maps the remaining 11 ruStudio-only ribbon actions to the closest existing Modern Studio ribbon textures (for example, weld-display controls reuse the weld texture and Bytecode reuses the Script texture). This avoids Tabler/classic glyphs for those ribbon controls, but those aliases are visual approximations rather than dedicated Roblox toolbar assets. If the compatible content files are unavailable, the renderer still falls back. No legacy/classic icon pack is selected.
 
 ## Apply and verify
 
