@@ -1,14 +1,15 @@
 # UI Zoom Controls
 
-ZensStudio adds always-visible UI scale controls to the ruStudio top row:
+ZensStudio keeps editor UI scaling in the **View** menu, matching the Roblox Studio menu placement. The zoom actions are not placed beside Play, account, or other top-row controls.
 
-- **−** runs the existing `zoom_out` action.
-- The percentage button shows the current editor UI scale and runs `zoom_reset` when tapped.
-- **+** runs the existing `zoom_in` action.
+The View menu exposes:
+- **Zoom In** — `Ctrl+=`
+- **Zoom Out** — `Ctrl+-`
+- **Reset Zoom** — `Ctrl+0`
 
-This changes the editor interface scale, not the 3D viewport camera zoom. The controls reuse ruStudio's existing zoom state, mode-specific persistence, layout invalidation, and keyboard shortcuts.
+These actions reuse ruStudio's existing editor zoom state and behavior. They change the editor UI scale, not the 3D viewport camera zoom. When a script editor is active, ruStudio's existing action behavior adjusts script font size instead.
 
-## Apply
+## Apply / verify
 
 After initializing the submodule:
 
@@ -17,4 +18,4 @@ git submodule update --init --recursive
 bash tools/apply-ui-zoom-controls.sh
 ```
 
-The patch is idempotent. It modifies only `engine/rustudio/src/studio_ribbon.rs` in the checked-out submodule. It does not build an APK; compile and Android runtime verification are still required.
+The script verifies the three actions are present in the View menu and removes the earlier misplaced top-row controls if they were already applied. Compile and Android runtime verification are still required.
