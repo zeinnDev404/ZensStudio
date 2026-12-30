@@ -35,6 +35,17 @@ Buttons use ruStudio's existing action dispatcher. Their enabled state depends o
 - Existing dock separators and panel movement/resizing remain in use.
 - Small touch displays use ruStudio's compact ribbon behavior.
 
+## Exact modern Studio parity — not complete yet
+
+The current source is a starting point, not a verified 1:1 port of the latest Roblox Studio UI.
+
+- The ruStudio panel-placement source documents its default layout as a survey of Studio 0.744. That is not sufficient evidence for the current Flexible Studio layout.
+- The built-in `studio-dark` palette uses tokens such as `#191a1f`, `#202227`, `#2c2d33`, and `#121215`. The upstream engine comments describe these as sampled from an older Studio Baseplate screenshot (Studio 0.747), not a complete token-by-token capture of the current Flexible UI.
+- A theme selection only applies the tokens that the theme system exposes. It does not prove every custom panel, plugin widget, popup, editor surface, hover state, or selection state matches Roblox.
+- Existing dock positions are not proof of exact panel dimensions, spacing, toolbar placement, mezzanine controls, tab alignment, or all current default panels.
+
+The required completion target is stricter: match the current official Flexible Studio UI's full palette and all default panel geometry/placement, with no intentionally different panel or legacy layout. Verify each visible surface and each dock state against current official references and runtime screenshots. Do not mark this complete based only on selecting `Studio Dark` or checking a few panel rows.
+
 ## Modern icon behavior and Android limitation
 
 The selected icon pack is `rustudio.studio-icons`, whose icon specification is `studio_source = "modern"`. The preset enables the pack for Android as well as desktop and web. The resolver reads files such as `content/studio_svg_textures/Shared/Ribbon/Dark/Medium/...` from the local Studio content directory; it does not bundle proprietary Roblox Studio texture files.
