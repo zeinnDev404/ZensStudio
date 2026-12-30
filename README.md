@@ -7,30 +7,32 @@ ZensStudio is an Android-focused Roblox development environment built on the **r
 The engine source is included as a Git submodule:
 
 - Upstream: https://github.com/rustudio-org/rustudio
-- Local path: `engine/rustudio`
+- Local path: engine/rustudio
 - Upstream branch tracked at the pinned commit recorded by the submodule.
 
-ZensStudio will adapt the existing ruStudio Android editor and engine rather than recreate its core systems from scratch. The intended work is to rebrand and adapt the interface for the ZensStudio identity while preserving the engine's functional editor, Luau runtime, rendering, physics, project handling, and Android support.
+ZensStudio adapts the existing ruStudio Android editor and engine rather than recreating its core systems from scratch.
+
+## Modern Roblox Studio UI
+
+ZensStudio targets Roblox Studio's newer Flexible Studio UI structure in dark mode: a top mezzanine and contextual ribbon, central live viewport, Explorer above Properties on the right, and Output / Command Bar along the bottom. The existing ruStudio dock and editor systems are used rather than static UI mockups.
+
+Apply the UI preset before building:
+
+    git submodule update --init --recursive
+    bash tools/apply-zensstudio-ui.sh
+
+See docs/ROBLOX_STUDIO_MODERN_UI.md for the layout reference, dark theme, touch-density behavior, and current verification status.
 
 ## Modern Roblox Studio icons
 
-ZensStudio uses ruStudio's built-in modern Roblox Studio icon pack as its target default, including class icons for Explorer/Insert Object, ribbon icons, and Script Editor autocomplete icons. Apply the Android/default-pack integration before building:
+The built-in modern icon pack is selected as the target default, including Explorer/class icons, ribbon icons, and Script Editor autocomplete icons. The UI preset above also enables the pack on Android. See docs/ICON_INTEGRATION.md for asset availability, fallback behavior, and licensing details.
 
-```sh
-git submodule update --init --recursive
-bash tools/enable-modern-studio-icons.sh
-```
-
-See [docs/ICON_INTEGRATION.md](docs/ICON_INTEGRATION.md) for asset availability, fallback behavior, and licensing details. Proprietary Roblox Studio icon files are not bundled or redistributed by this repository; ruStudio loads them from locally available Studio content and falls back when unavailable.
+Proprietary Roblox Studio icon files are not bundled or redistributed by this repository; ruStudio loads compatible content when available and falls back when unavailable.
 
 ## License and attribution
 
-ruStudio is licensed under **GNU GPL-3.0-only**. ZensStudio's combined/derivative distribution must comply with GPL-3.0, retain upstream copyright and license notices, and clearly identify modifications. See the upstream repository and license:
-
-https://github.com/rustudio-org/rustudio
+ruStudio is licensed under **GNU GPL-3.0-only**. ZensStudio's combined/derivative distribution must comply with GPL-3.0, retain upstream copyright and license notices, and clearly identify modifications. See https://github.com/rustudio-org/rustudio.
 
 ## Development
 
-Active integration branch: `development`.
-
-Do not treat the UI as a mockup: changes should connect to the actual ruStudio editor and runtime systems and be validated on Android.
+Active integration branch: development. Do not treat a successful configuration step as an Android build; validate the actual APK on device before claiming runtime completion.
