@@ -32,6 +32,10 @@ From the repository root:
 
 The script makes deterministic edits inside the checked-out submodule and validates the expected ribbon tabs and dock placements. As with the icon preset, these submodule edits are local to the checkout and are not themselves committed as engine source in the parent repository. A maintained ruStudio fork is required to make them permanent in the engine's own Git history.
 
+## Source inventory
+
+See [MODERN_UI_SOURCE_INVENTORY.md](MODERN_UI_SOURCE_INVENTORY.md) for the exact upstream files used for the ribbon, actions, dock layout, Explorer metadata, themes and modern icon resolver, plus the contents of each ribbon tab.
+
 ## Scope and verification
 
 This configures the upstream editor's existing real ribbon, dock, Explorer, Properties, Output, and Command Bar systems. It does not replace them with screenshots or placeholder controls. It has not yet been built or visually tested on Android; no APK is claimed by this change.
