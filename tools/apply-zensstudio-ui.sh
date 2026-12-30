@@ -5,10 +5,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENGINE="$ROOT/engine/rustudio"
 SETTINGS="$ENGINE/crates/rustudio-core/src/rustudio_settings.rs"
 ICONS="$ENGINE/crates/rustudio-addons/builtins/studio-icons/addon.toml"
+ICON_SPEC="$ENGINE/crates/rustudio-addons/builtins/studio-icons/icons/studio-icons.toml"
 RIBBON="$ENGINE/src/studio_ui.rs"
+RIBBON_CONTENT="$ENGINE/src/studio_ribbon.rs"
+RIBBON_ICONS="$ENGINE/src/addons/studio_icons.rs"
 PANELS="$ENGINE/src/panels.rs"
 
-for file in "$SETTINGS" "$ICONS" "$RIBBON" "$PANELS"; do
+for file in "$SETTINGS" "$ICONS" "$ICON_SPEC" "$RIBBON" "$RIBBON_CONTENT" "$RIBBON_ICONS" "$PANELS"; do
   if [[ ! -f "$file" ]]; then
     echo "Missing ruStudio source: $file" >&2
     echo "Run: git submodule update --init --recursive" >&2
@@ -16,42 +19,72 @@ for file in "$SETTINGS" "$ICONS" "$RIBBON" "$PANELS"; do
   fi
 done
 
-python3 - "$SETTINGS" "$ICONS" "$RIBBON" "$PANELS" <<'PY'
+python3 - "$SETTINGS" "$ICONS" "$ICON_SPEC" "$RIBBON" "$RIBBON_CONTENT" "$RIBBON_ICONS" "$PANELS" <<'PY'
 from pathlib import Path
 import re
 import sys
 
-settings, icons, ribbon, panels = map(Path, sys.argv[1:])
+settings, manifest_path, icon_spec_path, ribbon_state_path, ribbon_path, icon_loader_path, panels_path = map(Path, sys.argv[1:])
+settings_text = settings.read_text()
+manifest = manifest_path.read_text()
+icon_spec = icon_spec_path.read_text()
+ribbon_state = ribbon_state_path.read_text()
+ribbon = ribbon_path.read_text()
+icon_loader = icon_loader_path.read_text()
+panels = panels_path.read_text()
 
-def set_string_constant(path: Path, name: str, value: str) -> None:
-    text = path.read_text()
+def set_string_constant(source: str, name: str, value: str) -> str:
     pattern = rf'pub const {re.escape(name)}: &str = "[^"]*";'
-    replacement = f'pub const {name}: &str = "{value}";'
-    updated, count = re.subn(pattern, replacement, text, count=1)
+    updated, count = re.subn(pattern, f'pub const {name}: &str = "{value}";', source, count=1)
     if count != 1:
-        raise SystemExit(f"Could not safely locate {name} in {path}")
-    if updated != text:
-        path.write_text(updated)
+        raise SystemExit(f"Could not safely locate {name} in {settings}")
+    return updated
 
-set_string_constant(settings, "DEFAULT_UI_THEME", "rustudio.studio-dark")
-set_string_constant(settings, "DEFAULT_ICON_PACK", "rustudio.studio-icons")
+settings_text = set_string_constant(settings_text, "DEFAULT_UI_THEME", "rustudio.studio-dark")
+settings_text = set_string_constant(settings_text, "DEFAULT_ICON_PACK", "rustudio.studio-icons")
+settings.write_text(settings_text)
 
-manifest = icons.read_text()
 if 'id = "rustudio.studio-icons"' not in manifest:
-    raise SystemExit("Expected built-in modern Studio icon pack was not found.")
-old = 'platforms = ["desktop", "web"]'
-new = 'platforms = ["desktop", "android", "web"]'
-if old in manifest:
-    icons.write_text(manifest.replace(old, new, 1))
-elif new not in manifest:
+    raise SystemExit("Expected built-in Roblox Studio icon pack was not found.")
+if 'studio_source = "modern"' not in icon_spec:
+    raise SystemExit("Icon pack is not configured to use Modern Studio textures.")
+manifest = re.sub(
+    r'^platforms\s*=\s*\[[^\]]*\]',
+    'platforms = ["desktop", "android", "web"]',
+    manifest,
+    count=1,
+    flags=re.MULTILINE,
+)
+if 'platforms = ["desktop", "android", "web"]' not in manifest:
     raise SystemExit("Could not safely enable the modern icon pack on Android.")
+manifest_path.write_text(manifest)
 
-ribbon_text = ribbon.read_text()
-for label in ['"Home"', '"Model"', '"Avatar"', '"UI"', '"Script"', '"Plugins"']:
-    if label not in ribbon_text:
-        raise SystemExit(f"Modern ribbon tab missing: {label}")
+required_tabs = ['Home', 'Model', 'Avatar', 'Ui', 'Script', 'Plugins']
+for tab in required_tabs:
+    if f'RibbonTab::{tab}' not in ribbon_state or f'RibbonTab::{tab}' not in ribbon:
+        raise SystemExit(f"Expected modern ribbon tab is missing: {tab}")
 
-panel_text = panels.read_text()
+required_actions = [
+    "tool_select", "tool_move", "tool_scale", "tool_rotate", "transform",
+    "terrain_editor", "character", "gui", "script", "import_model", "anchor",
+    "panel_explorer", "panel_properties", "toolbox", "asset_manager",
+    "experience_settings", "pivot", "pivot_reset", "weld", "constraint_details",
+    "show_welds", "draw_constraints_on_top", "material_generator", "generate_mesh",
+    "generate_texture", "texture_tool", "align", "union", "intersect", "negate",
+    "separate", "avatar_settings", "avatar_setup", "bee_animate", "graph_editor",
+    "ui_frame", "ui_label", "ui_input", "style_editor", "nine_slice_editor",
+    "path_editor", "texture_viewer", "script_back", "script_fwd", "format_document",
+    "find_in_place", "goto_line", "command_bar", "panel_output", "breakpoints",
+    "call_stack", "watch", "script_analysis", "script_activity", "panel_bytecode",
+    "attachment", "constraint",
+]
+for action in required_actions:
+    if f'"{action}"' not in ribbon:
+        raise SystemExit(f"Expected ribbon action is missing: {action}")
+
+if "paint_studio_ribbon_icon" not in ribbon or "resolve_modern_ribbon_icon" not in icon_loader:
+    raise SystemExit("Modern Studio ribbon icon resolver is not connected to the ribbon.")
+
 required_layout = [
     'row("explorer", "Explorer", Right, &[Above("properties", 0.54)], 0.24)',
     'row("properties", "Properties", Right, &[Below("explorer", 0.46)], 0.24)',
@@ -59,13 +92,24 @@ required_layout = [
     'row("command_bar", "Command Bar", BottomFull, &[], 0.05)',
 ]
 for row in required_layout:
-    if row not in panel_text:
+    if row not in panels:
         raise SystemExit(f"Expected modern Studio dock placement missing: {row}")
 
-print("ZensStudio UI preset applied:")
-print("- Dark Studio theme")
-print("- Modern Home / Model / Avatar / UI / Script / Plugins ribbon")
-print("- Explorer above Properties on the right")
-print("- Output at the bottom and Command Bar below the panes")
-print("- Modern Studio icon pack enabled for Android")
+map_match = re.search(r'fn ribbon_stem_for_action\(action: &str\).*?\n}', icon_loader, re.S)
+if not map_match:
+    raise SystemExit("Could not inspect the Modern Studio ribbon icon action map.")
+mapped = set()
+for aliases in re.findall(r'"([^"]+)"\s*=>', map_match.group(0)):
+    mapped.update(part.strip() for part in aliases.split("|"))
+fallback = [action for action in required_actions if action not in mapped]
+
+print("ZensStudio modern UI preset applied and source-checked:")
+print("- Dark Studio theme selected.")
+print("- Home / Model / Avatar / UI / Script / Plugins ribbon and required action IDs verified.")
+print("- Explorer above Properties on the right; Output and Command Bar at the bottom.")
+print("- Modern Roblox Studio icon pack selected and enabled for Android.")
+print(f"- Modern ribbon texture mappings: {len(required_actions) - len(fallback)}/{len(required_actions)}.")
+if fallback:
+    print("- These actions retain ruStudio's fallback glyph until a matching Studio texture is available: " + ", ".join(fallback))
+print("- Actual modern PNG textures still require compatible Studio content files at runtime.")
 PY
