@@ -21,7 +21,7 @@ Apply the UI preset before building:
     git submodule update --init --recursive
     bash tools/apply-zensstudio-ui.sh
 
-See docs/ROBLOX_STUDIO_MODERN_UI.md for the layout reference, dark theme, touch-density behavior, and current verification status.
+See docs/ROBLOX_STUDIO_MODERN_UI.md for the layout reference and docs/MODERN_UI_SOURCE_INVENTORY.md for the exact upstream source files, ribbon contents, action coverage, and Android icon limitations.
 
 ## Modern Roblox Studio icons
 
