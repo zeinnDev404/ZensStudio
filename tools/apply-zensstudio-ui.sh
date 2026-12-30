@@ -135,3 +135,6 @@ if fallback:
     print("- These actions retain ruStudio's fallback glyph until a matching Studio texture is available: " + ", ".join(fallback))
 print("- Actual modern PNG textures still require compatible Studio content files at runtime.")
 PY
+
+# Apply the always-visible editor UI zoom controls as part of the ZensStudio preset.
+bash "$ROOT/tools/apply-ui-zoom-controls.sh"
