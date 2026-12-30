@@ -3,66 +3,54 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RIBBON="$ROOT/engine/rustudio/src/studio_ribbon.rs"
+STUDIO_UI="$ROOT/engine/rustudio/src/studio_ui.rs"
 
-if [[ ! -f "$RIBBON" ]]; then
-  echo "Missing ruStudio source: $RIBBON" >&2
-  echo "Run: git submodule update --init --recursive" >&2
-  exit 1
-fi
+for file in "$RIBBON" "$STUDIO_UI"; do
+  if [[ ! -f "$file" ]]; then
+    echo "Missing ruStudio source: $file" >&2
+    echo "Run: git submodule update --init --recursive" >&2
+    exit 1
+  fi
+done
 
-python3 - "$RIBBON" <<'PY'
+python3 - "$RIBBON" "$STUDIO_UI" <<'PY'
 from pathlib import Path
 import sys
 
-path = Path(sys.argv[1])
-source = path.read_text()
+ribbon_path, ui_path = map(Path, sys.argv[1:])
+ribbon = ribbon_path.read_text()
+ui = ui_path.read_text()
 
-call_anchor = "            left_end = ui.cursor().min.x;"
-method_anchor = "    fn mobile_ui_toggle_button(&mut self, ui: &mut egui::Ui) {"
+# Remove the earlier, misplaced always-visible top-row controls if the old
+# patch was already applied. Zoom stays in the Roblox-style View menu.
 call = "            self.ui_zoom_controls(ui);\n"
-method = '''    /// Always-visible editor UI scale controls (separate from viewport camera zoom).
-    fn ui_zoom_controls(&mut self, ui: &mut egui::Ui) {
-        ui.separator();
+method_start = "    /// Always-visible editor UI scale controls (separate from viewport camera zoom).\n"
+method_end = "    fn mobile_ui_toggle_button(&mut self, ui: &mut egui::Ui) {"
 
-        let out = ui
-            .add_sized([25.0, 23.0], egui::Button::new("−"))
-            .on_hover_text("Zoom UI out (Ctrl+-)");
-        self.ui_rects.insert("ui.zoom_out", out.rect);
-        if out.clicked() {
-            self.ui_action(ui.ctx(), "zoom_out");
-        }
+if call in ribbon:
+    ribbon = ribbon.replace(call, "", 1)
+if method_start in ribbon:
+    start = ribbon.index(method_start)
+    end = ribbon.find(method_end, start)
+    if end < 0:
+        raise SystemExit("Could not safely locate the end of the old UI zoom method.")
+    ribbon = ribbon[:start] + ribbon[end:]
+ribbon_path.write_text(ribbon)
 
-        let scale = ui
-            .add_sized(
-                [42.0, 23.0],
-                egui::Button::new(format!("{:.0}%", self.ui.zoom * 100.0)),
-            )
-            .on_hover_text("Current editor UI scale — click to reset to 100% (Ctrl+0)");
-        self.ui_rects.insert("ui.zoom_reset", scale.rect);
-        if scale.clicked() {
-            self.ui_action(ui.ctx(), "zoom_reset");
-        }
+view_start = ui.find("pub const VIEW:")
+if view_start < 0:
+    raise SystemExit("Could not find ruStudio's View menu definition.")
+view_end = ui.find("\npub const ", view_start + 1)
+view_block = ui[view_start:view_end if view_end >= 0 else len(ui)]
+required = [
+    'I("Zoom In", "Ctrl+=", "zoom_in")',
+    'I("Zoom Out", "Ctrl+-", "zoom_out")',
+    'I("Reset Zoom", "Ctrl+0", "zoom_reset")',
+]
+missing = [entry for entry in required if entry not in view_block]
+if missing:
+    raise SystemExit("Missing required View menu zoom actions: " + ", ".join(missing))
 
-        let inc = ui
-            .add_sized([25.0, 23.0], egui::Button::new("+"))
-            .on_hover_text("Zoom UI in (Ctrl+=)");
-        self.ui_rects.insert("ui.zoom_in", inc.rect);
-        if inc.clicked() {
-            self.ui_action(ui.ctx(), "zoom_in");
-        }
-    }
-
-'''
-if call in source and method in source:
-    print("UI zoom controls already applied; no changes made.")
-    raise SystemExit(0)
-if source.count(call_anchor) != 1:
-    raise SystemExit(f"Expected exactly one top-row insertion point, found {source.count(call_anchor)}.")
-if source.count(method_anchor) != 1:
-    raise SystemExit(f"Expected exactly one method insertion point, found {source.count(method_anchor)}.")
-
-source = source.replace(call_anchor, call + call_anchor, 1)
-source = source.replace(method_anchor, method + method_anchor, 1)
-path.write_text(source)
-print("Added persistent UI zoom controls: −, current scale/reset, +.")
+print("Verified UI Zoom In / Zoom Out / Reset Zoom in the View menu.")
+print("No zoom controls are added beside Play, account, or the top-row controls.")
 PY
