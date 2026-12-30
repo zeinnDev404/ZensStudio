@@ -59,6 +59,28 @@ if 'platforms = ["desktop", "android", "web"]' not in manifest:
     raise SystemExit("Could not safely enable the modern icon pack on Android.")
 manifest_path.write_text(manifest)
 
+# A few ruStudio-only ribbon actions do not have a dedicated Roblox texture.
+# Reuse the closest existing Modern Studio texture rather than showing a
+# legacy/classic sprite or a non-Studio glyph for those controls.
+modern_aliases = {
+    '"constraint_details" => "RibbonHingeConstraint",',
+    '"show_welds" | "draw_constraints_on_top" => "RibbonWeldConstraint",',
+    '"material_generator" | "generate_texture" => "RibbonMaterial",',
+    '"generate_mesh" => "RibbonPart",',
+    '"bee_animate" => "RibbonAnimation",',
+    '"nine_slice_editor" => "RibbonFrame",',
+    '"path_editor" => "RibbonGUI",',
+    '"texture_viewer" => "RibbonMeshTextureTool",',
+    '"panel_bytecode" => "RibbonScript",',
+}
+for alias in modern_aliases:
+    if alias not in icon_loader:
+        marker = '        _ => return None,'
+        if marker not in icon_loader:
+            raise SystemExit("Could not safely extend the Modern Studio ribbon icon map.")
+        icon_loader = icon_loader.replace(marker, f"        {alias}\\n{marker}", 1)
+icon_loader_path.write_text(icon_loader)
+
 required_tabs = ['Home', 'Model', 'Avatar', 'Ui', 'Script', 'Plugins']
 for tab in required_tabs:
     if f'RibbonTab::{tab}' not in ribbon_state or f'RibbonTab::{tab}' not in ribbon:
